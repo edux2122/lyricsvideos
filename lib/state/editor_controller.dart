@@ -146,7 +146,10 @@ class EditorController extends ChangeNotifier {
       project.cues = cues;
       project.lyricsText = cues.map((cue) => cue.text).join('\n');
       markIndex = 0;
-      status = 'Identified ${cues.length} lines with the local model';
+      final wordCount = cues.fold<int>(0, (sum, cue) => sum + cue.words.length);
+      status = wordCount > 0
+          ? 'Identified ${cues.length} lines and $wordCount word timestamps'
+          : 'Identified ${cues.length} lines with the local model';
     });
   }
 
@@ -184,6 +187,7 @@ class EditorController extends ChangeNotifier {
     final cue = _cueById(id);
     if (cue == null) return;
     cue.text = text;
+    cue.words = [];
     project.lyricsText = project.cues.map((item) => item.text).join('\n');
     notifyListeners();
   }

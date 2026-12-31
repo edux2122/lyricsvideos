@@ -38,7 +38,7 @@ String writeAss({
     }
     final style = _styleName(cue.placement);
     buffer.writeln(
-      'Dialogue: 0,${_assTime(cue.startMs)},${_assTime(cue.endMs)},$style,,0,0,0,,{\\fad(140,140)}${_escape(cue.text)}',
+      'Dialogue: 0,${_assTime(cue.startMs)},${_assTime(cue.endMs)},$style,,0,0,0,,{\\fad(140,140)}${_karaokeOrPlain(cue)}',
     );
   }
   return buffer.toString();
@@ -84,6 +84,18 @@ String _assColor(int argb) {
   final b = argb & 0xFF;
   String hex(int value) => value.toRadixString(16).padLeft(2, '0').toUpperCase();
   return '&H00${hex(b)}${hex(g)}${hex(r)}';
+}
+
+String _karaokeOrPlain(LyricCue cue) {
+  if (cue.words.isEmpty) {
+    return _escape(cue.text);
+  }
+  final parts = <String>[];
+  for (final word in cue.words) {
+    final durationCs = ((word.endMs - word.startMs) / 10).round().clamp(1, 1000);
+    parts.add('{\\k$durationCs}${_escape(word.text)}');
+  }
+  return parts.join(' ');
 }
 
 String _escape(String text) {

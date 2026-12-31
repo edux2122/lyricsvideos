@@ -58,7 +58,13 @@ Install the Android SDK, then:
 flutter build apk
 ```
 
-This workspace has no Android SDK, so an APK was not produced here. Remaining work: embed FFmpeg (for example an LGPL mobile build), add a local transcription runtime, and test on a device or emulator.
+A debug APK was built in this Linux workspace after installing Android SDK 36:
+
+```bash
+flutter build apk --debug
+```
+
+Output: `build/app/outputs/flutter-apk/app-debug.apk` (`com.lyricsvideos.lyricsvideos`, version 0.1.0). It was not installed on a device or emulator here. Remaining work: embed FFmpeg (for example an LGPL mobile build), add a local transcription runtime, and test on a device.
 
 ## Signing and stores
 

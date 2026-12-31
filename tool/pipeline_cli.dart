@@ -15,7 +15,8 @@ Future<void> main(List<String> args) async {
       'Usage:\n'
       '  dart run tool/pipeline_cli.dart probe <media>\n'
       '  dart run tool/pipeline_cli.dart transcribe <media>\n'
-      '  dart run tool/pipeline_cli.dart export --media <file> --lyrics <txt> --out <file> [--template concert_gold] [--preset mp4_h264]',
+      '  dart run tool/pipeline_cli.dart export --media <file> --lyrics <txt> --out <file> [--template concert_gold] [--preset mp4_h264]\n'
+      '  dart run tool/pipeline_cli.dart export --media <file> --transcript <json> --out <file>',
     );
     exitCode = 64;
     return;
@@ -37,6 +38,9 @@ Future<void> main(List<String> args) async {
         final cues = await transcribeMedia(args[1]);
         for (final cue in cues) {
           stdout.writeln('${cue.startMs}-${cue.endMs}\t${cue.text}');
+          for (final word in cue.words) {
+            stdout.writeln('  ${word.startMs}-${word.endMs}\t${word.text}');
+          }
         }
       } on TranscriptionException catch (error) {
         stderr.writeln(error.message);
@@ -53,6 +57,7 @@ Future<void> main(List<String> args) async {
 Future<void> _export(List<String> args) async {
   String? media;
   String? lyrics;
+  String? transcript;
   String? out;
   var templateId = 'concert_gold';
   var presetId = 'mp4_h264';
@@ -62,6 +67,8 @@ Future<void> _export(List<String> args) async {
         media = args[++i];
       case '--lyrics':
         lyrics = args[++i];
+      case '--transcript':
+        transcript = args[++i];
       case '--out':
         out = args[++i];
       case '--template':
@@ -70,17 +77,18 @@ Future<void> _export(List<String> args) async {
         presetId = args[++i];
     }
   }
-  if (media == null || lyrics == null || out == null) {
-    throw ArgumentError('export needs --media, --lyrics, and --out');
+  if (media == null || out == null || (lyrics == null && transcript == null)) {
+    throw ArgumentError('export needs --media, --out, and --lyrics or --transcript');
   }
   final info = await probeMedia(media);
-  final text = await File(lyrics).readAsString();
   final template = templateById(templateId);
-  final cues = cuesFromText(
-    text,
-    durationMs: info.durationMs,
-    placement: template.defaultPlacement,
-  );
+  final cues = transcript != null
+      ? parseOpenAiWhisperJson(await File(transcript).readAsString())
+      : cuesFromText(
+          await File(lyrics!).readAsString(),
+          durationMs: info.durationMs,
+          placement: template.defaultPlacement,
+        );
   final fontsDir = await locateFontsDir();
   final result = await exportLyricVideo(
     ExportRequest(

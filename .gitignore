@@ -43,6 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/build/
+/android/.gradle/
 
 # Widget Preview related
 .widget_preview/
@@ -51,4 +53,5 @@ app.*.map.json
 /models/
 /exports/
 *.lvproj.json.bak
+.venv/
 

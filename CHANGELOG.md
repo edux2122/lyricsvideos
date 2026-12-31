@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 — 2026-12-30
+
+- Local faster-whisper transcription with word timestamps
+- Karaoke highlighting in preview and ASS export
+- GitHub Actions for analyze and test
+- Android debug APK build documented
+
 ## 0.1.0 — 2026-12-30
 
 First milestone.

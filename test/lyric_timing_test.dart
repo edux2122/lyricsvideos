@@ -66,4 +66,34 @@ void main() {
     expect(cues.single.startMs, 500);
     expect(cues.single.endMs, 1750);
   });
+
+  test('parses word timestamps and writes karaoke ASS', () {
+    const json = '''
+    {
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 1.2,
+          "text": "Hold the note",
+          "words": [
+            {"word": "Hold", "start": 0.0, "end": 0.4},
+            {"word": "the", "start": 0.4, "end": 0.7},
+            {"word": "note", "start": 0.7, "end": 1.2}
+          ]
+        }
+      ]
+    }
+    ''';
+    final cues = parseOpenAiWhisperJson(json);
+    expect(cues.single.words.map((word) => word.text), ['Hold', 'the', 'note']);
+    expect(cues.single.words[1].startMs, 400);
+    final ass = writeAss(
+      cues: cues,
+      template: templateById('neon_night'),
+      width: 1280,
+      height: 720,
+    );
+    expect(ass, contains(r'{\k40}Hold'));
+    expect(ass, contains(r'{\k30}the'));
+  });
 }

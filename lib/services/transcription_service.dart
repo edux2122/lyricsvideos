@@ -34,7 +34,10 @@ class TranscriptionAvailability {
   final String? modelPath;
   final String message;
 
-  bool get ready => engines.isNotEmpty && (modelPath != null || engines.any((e) => e.kind != TranscriptionEngineKind.whisperCpp));
+  bool get ready =>
+      engines.isNotEmpty &&
+      (modelPath != null ||
+          engines.any((e) => e.kind != TranscriptionEngineKind.whisperCpp));
 }
 
 class TranscriptionException implements Exception {
@@ -64,7 +67,7 @@ Future<TranscriptionAvailability> checkTranscription() async {
       kind: TranscriptionEngineKind.openAiWhisper,
     ));
   }
-  final faster = await _which('faster-whisper');
+  final faster = await _which('faster-whisper') ?? await _repoFasterWhisper();
   if (faster != null) {
     engines.add(TranscriptionEngine(
       id: 'faster-whisper',
@@ -237,8 +240,24 @@ List<LyricCue> parseOpenAiWhisperJson(String source) {
           text: '${raw['text'] ?? ''}'.trim(),
           startMs: (((raw['start'] as num?) ?? 0) * 1000).round(),
           endMs: (((raw['end'] as num?) ?? 0) * 1000).round(),
+          words: _parseWords(raw['words']),
         ),
   ].where((cue) => cue.text.isNotEmpty && cue.endMs > cue.startMs).toList();
+}
+
+List<LyricWord> _parseWords(Object? raw) {
+  if (raw is! List) {
+    return const [];
+  }
+  return [
+    for (final item in raw)
+      if (item is Map && '${item['word'] ?? item['text'] ?? ''}'.trim().isNotEmpty)
+        LyricWord(
+          text: '${item['word'] ?? item['text']}'.trim(),
+          startMs: (((item['start'] as num?) ?? 0) * 1000).round(),
+          endMs: (((item['end'] as num?) ?? 0) * 1000).round(),
+        ),
+  ];
 }
 
 List<LyricCue> parseWhisperCppJson(String source) {
@@ -268,7 +287,13 @@ List<LyricCue> parseWhisperCppJson(String source) {
     if (endMs <= startMs) {
       endMs = startMs + 1500;
     }
-    cues.add(LyricCue(id: _uuid.v4(), text: text, startMs: startMs, endMs: endMs));
+    cues.add(LyricCue(
+      id: _uuid.v4(),
+      text: text,
+      startMs: startMs,
+      endMs: endMs,
+      words: _parseWords(raw['words']),
+    ));
   }
   if (cues.isEmpty) {
     throw TranscriptionException('The transcript contained no lyric segments.');
@@ -287,6 +312,20 @@ Future<String?> _findModel() async {
   ];
   for (final candidate in candidates) {
     if (candidate != null && await File(candidate).exists()) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+Future<String?> _repoFasterWhisper() async {
+  final candidates = <String>[
+    p.join(Directory.current.path, 'tool', 'faster-whisper'),
+    p.join(p.dirname(Platform.resolvedExecutable), 'tool', 'faster-whisper'),
+    p.join(Directory.current.path, '..', 'tool', 'faster-whisper'),
+  ];
+  for (final candidate in candidates) {
+    if (await File(candidate).exists()) {
       return candidate;
     }
   }

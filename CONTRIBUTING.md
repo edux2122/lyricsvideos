@@ -6,7 +6,8 @@ Thanks for helping with Lyrics Videos.
 
 1. Install Flutter 3.50+ and FFmpeg
 2. `flutter pub get`
-3. `flutter test`
+3. `flutter analyze` and `flutter test`
+   Pull requests also run those checks in GitHub Actions.
 4. `flutter run -d linux` (or your desktop target)
 
 ## Guidelines

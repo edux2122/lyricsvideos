@@ -107,23 +107,20 @@ class _PreviewPainter extends CustomPainter {
     );
 
     final placement = cue?.placement ?? template.defaultPlacement;
-    final text = cue?.text ?? 'Import a song and add lyrics';
-    final lyricPainter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          fontFamily: template.fontFamily,
-          fontSize: size.height * (template.fontSize / 1080) * 1.6,
-          fontWeight: template.bold ? FontWeight.w700 : FontWeight.w500,
-          color: Color(template.primaryColor),
-          shadows: [
-            Shadow(
-              color: Color(template.outlineColor),
-              blurRadius: 8,
-            ),
-          ],
+    final lyricStyle = TextStyle(
+      fontFamily: template.fontFamily,
+      fontSize: size.height * (template.fontSize / 1080) * 1.6,
+      fontWeight: template.bold ? FontWeight.w700 : FontWeight.w500,
+      color: Color(template.primaryColor),
+      shadows: [
+        Shadow(
+          color: Color(template.outlineColor),
+          blurRadius: 8,
         ),
-      ),
+      ],
+    );
+    final lyricPainter = TextPainter(
+      text: _lyricSpan(cue, lyricStyle, template),
       textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
     )..layout(maxWidth: size.width * 0.84);
@@ -162,6 +159,29 @@ class _PreviewPainter extends CustomPainter {
         Paint()..color = Color(template.accentColor),
       );
     }
+  }
+
+  TextSpan _lyricSpan(LyricCue? cue, TextStyle style, LyricTemplate template) {
+    if (cue == null) {
+      return TextSpan(text: 'Import a song and add lyrics', style: style);
+    }
+    if (cue.words.isEmpty) {
+      return TextSpan(text: cue.text, style: style);
+    }
+    return TextSpan(
+      children: [
+        for (var i = 0; i < cue.words.length; i++)
+          TextSpan(
+            text: i == 0 ? cue.words[i].text : ' ${cue.words[i].text}',
+            style: style.copyWith(
+              color: cue.words[i].contains(positionMs) ||
+                      positionMs >= cue.words[i].endMs
+                  ? Color(template.accentColor)
+                  : Color(template.primaryColor).withValues(alpha: 0.55),
+            ),
+          ),
+      ],
+    );
   }
 
   @override

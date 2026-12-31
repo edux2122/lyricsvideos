@@ -13,6 +13,7 @@ Import a song you already have, identify or paste the lyrics, fix typos, sync li
 - Preview original templates (Concert Gold, Broadcast Clean, Neon Night, Cinema Credits, Studio Minimal)
 - Export MP4 (H.264/H.265), MOV, WebM, and MKV through FFmpeg
 - Local Whisper-class transcription when a model and engine are installed; the app never invents lyrics
+- Word-level karaoke highlighting when the engine returns word timestamps
 
 ## Requirements
 
@@ -32,6 +33,7 @@ Headless pipeline (same probe/export code as the app):
 ```bash
 dart run tool/pipeline_cli.dart status
 dart run tool/pipeline_cli.dart probe song.mp3
+dart run tool/pipeline_cli.dart transcribe song.mp3
 dart run tool/pipeline_cli.dart export --media song.mp3 --lyrics lyrics.txt --out out.mp4
 ```
 

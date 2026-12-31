@@ -27,7 +27,7 @@ The user picks a local file. `ffprobe` reads duration and streams. MP3 cover art
 
 ## Lyrics
 
-Users paste text or run a local Whisper-class engine. Cues store text, start, end, and placement. The timeline can drag or nudge a cue. Nothing in the transcription path fabricates lines if a model is missing.
+Users paste text or run a local Whisper-class engine. Cues store text, start, end, placement, and optional word timestamps. The timeline can drag or nudge a cue. Nothing in the transcription path fabricates lines if a model is missing. When words are present, preview and ASS export highlight them in time.
 
 ## Export
 

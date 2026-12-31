@@ -1,33 +1,22 @@
-# Milestone 1 plan
+# Plan
 
 Open-source lyrics video maker for Android, iOS, macOS, and Windows. One Flutter codebase, local media pipeline, FFmpeg export.
 
-## Goal of this milestone
+## Milestone 1 (done)
 
-Ship a first version that runs: import MP3/MP4 (and other common formats), edit and time lyrics, preview an original template, place lines on a timeline, and export a video. Record architecture, platform builds, licenses, and remaining work in the repo.
+Import MP3/MP4, edit and time lyrics, preview original templates, place cues on a timeline, and export video. Docs, MIT license, and project log are in the repo.
 
-## In scope
+## Follow-up now in this branch
 
-- Flutter project with Android, iOS, macOS, Windows, and Linux targets
-- Import audio/video the user already has (no bundled copyrighted songs or lyrics)
-- Lyric text editor: paste, fix typos, split into lines
-- Sync: set start/end times, tap-to-mark while playing, drag lines on a timeline
-- Local transcription pipeline aimed at Whisper-class models; no fake lyrics if a model is not installed
-- At least one professional, original lyric-video template (procedural backgrounds, OFL fonts)
-- Timeline placement of lyric cues
-- Export path to MP4 and other FFmpeg-supported formats
-- Docs: README, architecture, per-platform build, contribution notes, changelog, asset sources, FFmpeg license
+- Real local faster-whisper path with a small `base` model
+- Word timestamps from the engine, karaoke preview, and ASS `\k` highlighting
+- GitHub Actions for `flutter analyze` and `flutter test` on pull requests
+- Android debug APK built in this Linux environment
 
-## Out of scope for milestone 1
+## Remaining
 
-- Bundling a Whisper model in the app binary
-- App Store / Play Store / Microsoft Store packaging and signing
-- Cloud accounts, paid APIs, or feature paywalls
-- Scraped stock footage, commercial fonts, or third-party lyric videos
-
-## Remaining after this milestone
-
-- Device packaging, store signing, and on-device QA for Android, iOS, macOS, and Windows
-- Bundled or guided install of a local Whisper model on each platform
-- Word-level karaoke highlight once alignment timestamps are available
-- More templates, waveform display, and mobile FFmpeg embedding
+- iOS, macOS, and Windows binaries (need those toolchains)
+- On-device Android/iOS FFmpeg and Whisper embedding
+- Store signing and packaging
+- Larger Whisper models for sung vocals; tiny/base models mis-hear some synthetic or sung audio
+- Waveform display and more templates

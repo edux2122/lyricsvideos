@@ -8,7 +8,7 @@ At startup the app looks for:
 
 1. `whisper-cli`, `whisper-cpp`, or `whisper.cpp` (whisper.cpp)
 2. `whisper` (OpenAI Whisper)
-3. `faster-whisper`
+3. `faster-whisper` on `PATH`, or `tool/faster-whisper` in this repository
 
 whisper.cpp also needs a ggml model. Set:
 
@@ -16,16 +16,26 @@ whisper.cpp also needs a ggml model. Set:
 export LYRICSVIDEOS_WHISPER_MODEL="$HOME/.lyricsvideos/models/ggml-base.bin"
 ```
 
-or place the file at `~/.lyricsvideos/models/ggml-base.bin`.
+faster-whisper uses a CTranslate2 model name or path. Default: `base`.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install faster-whisper numpy
+export PATH="$PWD/tool:$PATH"
+export LYRICSVIDEOS_PYTHON="$PWD/.venv/bin/python"
+```
+
+`tool/faster_whisper_cli.py` writes JSON with segment and word timestamps.
 
 ## Pipeline
 
 1. FFmpeg converts the imported media to 16 kHz mono WAV
 2. The local engine writes JSON
 3. Segments become lyric cues with start and end times
-4. The user edits typos and can re-mark lines on the timeline
+4. Word timestamps, when present, drive karaoke preview and ASS `\k` highlighting
+5. The user edits typos and can re-mark lines on the timeline
 
-Word-level karaoke highlighting is planned once word timestamps are wired through the preview and ASS writer. OpenAI Whisper is already asked for `--word_timestamps True`; milestone 1 stores line/segment times.
+If the engine returns only line times, manual sync stays available.
 
 ## If nothing is installed
 
@@ -33,4 +43,6 @@ The home screen reports that no engine was found. **Identify lyrics** fails with
 
 ## Models
 
-Download models from the upstream projects (whisper.cpp / OpenAI Whisper). Do not commit model weights to this repository.
+Download models from the upstream projects (whisper.cpp / faster-whisper / OpenAI Whisper). Do not commit model weights to this repository.
+
+Synthetic speech and sung vocals can be misheard. The editor is there to correct the transcript.
