@@ -1,0 +1,175 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/lyric_cue.dart';
+import '../templates/template_spec.dart';
+
+class PreviewStage extends StatelessWidget {
+  const PreviewStage({
+    super.key,
+    required this.template,
+    required this.cue,
+    required this.positionMs,
+    required this.durationMs,
+    required this.title,
+  });
+
+  final LyricTemplate template;
+  final LyricCue? cue;
+  final int positionMs;
+  final int durationMs;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: CustomPaint(
+        painter: _PreviewPainter(
+          template: template,
+          cue: cue,
+          positionMs: positionMs,
+          durationMs: durationMs,
+          title: title,
+        ),
+      ),
+    );
+  }
+}
+
+class _PreviewPainter extends CustomPainter {
+  _PreviewPainter({
+    required this.template,
+    required this.cue,
+    required this.positionMs,
+    required this.durationMs,
+    required this.title,
+  });
+
+  final LyricTemplate template;
+  final LyricCue? cue;
+  final int positionMs;
+  final int durationMs;
+  final String title;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final bg = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(template.backgroundColor),
+          Color.lerp(Color(template.backgroundColor), Color(template.accentColor), 0.18)!,
+        ],
+      ).createShader(rect);
+    canvas.drawRect(rect, bg);
+
+    final vignette = Paint()
+      ..shader = RadialGradient(
+        colors: [Colors.transparent, Colors.black.withValues(alpha: 0.45)],
+      ).createShader(rect);
+    canvas.drawRect(rect, vignette);
+
+    if (template.letterbox) {
+      final bar = Paint()..color = Colors.black;
+      canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height * 0.08), bar);
+      canvas.drawRect(
+        Rect.fromLTWH(0, size.height * 0.92, size.width, size.height * 0.08),
+        bar,
+      );
+    }
+
+    final accent = Paint()
+      ..color = Color(template.accentColor).withValues(alpha: 0.85)
+      ..strokeWidth = 2;
+    canvas.drawLine(
+      Offset(size.width * 0.18, size.height * 0.18),
+      Offset(size.width * 0.82, size.height * 0.18),
+      accent,
+    );
+
+    final titlePainter = TextPainter(
+      text: TextSpan(
+        text: title.toUpperCase(),
+        style: TextStyle(
+          fontFamily: template.fontFamily,
+          fontSize: size.height * 0.035,
+          letterSpacing: 3,
+          color: Color(template.accentColor).withValues(alpha: 0.8),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: size.width * 0.8);
+    titlePainter.paint(
+      canvas,
+      Offset((size.width - titlePainter.width) / 2, size.height * 0.12),
+    );
+
+    final placement = cue?.placement ?? template.defaultPlacement;
+    final text = cue?.text ?? 'Import a song and add lyrics';
+    final lyricPainter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontFamily: template.fontFamily,
+          fontSize: size.height * (template.fontSize / 1080) * 1.6,
+          fontWeight: template.bold ? FontWeight.w700 : FontWeight.w500,
+          color: Color(template.primaryColor),
+          shadows: [
+            Shadow(
+              color: Color(template.outlineColor),
+              blurRadius: 8,
+            ),
+          ],
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: size.width * 0.84);
+
+    final dy = switch (placement) {
+      LyricPlacement.top => size.height * 0.22,
+      LyricPlacement.center => (size.height - lyricPainter.height) / 2,
+      LyricPlacement.bottom => size.height * 0.72 - lyricPainter.height / 2,
+    };
+    lyricPainter.paint(
+      canvas,
+      Offset((size.width - lyricPainter.width) / 2, dy),
+    );
+
+    if (durationMs > 0) {
+      final progress = (positionMs / durationMs).clamp(0.0, 1.0);
+      final barY = size.height * 0.90;
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          size.width * 0.12,
+          barY,
+          size.width * 0.88,
+          barY + 3,
+          const Radius.circular(2),
+        ),
+        Paint()..color = Colors.white24,
+      );
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          size.width * 0.12,
+          barY,
+          size.width * 0.12 + size.width * 0.76 * progress,
+          barY + 3,
+          const Radius.circular(2),
+        ),
+        Paint()..color = Color(template.accentColor),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PreviewPainter oldDelegate) {
+    return oldDelegate.cue?.id != cue?.id ||
+        oldDelegate.cue?.text != cue?.text ||
+        oldDelegate.positionMs != positionMs ||
+        oldDelegate.template.id != template.id ||
+        oldDelegate.title != title;
+  }
+}
