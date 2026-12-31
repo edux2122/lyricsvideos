@@ -15,7 +15,8 @@ Import a song you already have, identify or paste the lyrics, fix typos, sync li
 - Local Whisper-class transcription when a model and engine are installed; the app never invents lyrics
 - Word-level karaoke highlighting when the engine returns word timestamps
 - Local lyric analysis that suggests mood, imagery, template, search query, and lyric flow; you can change all of those
-- Web background search through official Pexels and Pixabay APIs, and Google only through the official Custom Search JSON API after you add your own keys
+- Web background search you can browse and select: keyless NASA and Wikimedia Commons, plus Pexels, Pixabay, and Google Custom Search after you add your own keys
+- A look chat that applies a configured free model's plan to template, lyric flow, and background search
 
 ## Requirements
 
@@ -48,11 +49,14 @@ This project uses AI and network services as follows.
 - Local Whisper-class transcription (`faster-whisper`, whisper.cpp, or OpenAI Whisper) when you install an engine and model. Audio is converted locally and is not uploaded by this app.
 - Lyric timing from the engine's line and word timestamps, plus the editor's manual sync.
 - Lyric visual suggestions from a local keyword analysis of the lyric text you already have. That analysis proposes mood, imagery, a search query, a template, and a lyric flow. It is not a cloud model, and it can be wrong.
+- Optional look chat, only after you configure a free provider such as a local Ollama model. The prompt and current lyrics are sent to that configured endpoint. If no model is configured, the app does not invent a reply.
 
 **Leaves the device**
 
-- Only if you search for a background: the query and your configured API key go to the official Pexels, Pixabay, or Google Custom Search API you selected. Downloading a result fetches that file from the provider.
-- Nothing is sent to those services until you add a key and press Search. Keys are empty by default and are not stored in this repository.
+- If you search NASA or Wikimedia Commons, the query goes to that official public API. No personal key is sent.
+- If you search Pexels, Pixabay, or Google Custom Search, the query and your configured API key go to that official API.
+- Downloading a selected result fetches that file from the provider.
+- Keys and the chat endpoint are empty by default and are not stored in this repository.
 
 **Review required**
 

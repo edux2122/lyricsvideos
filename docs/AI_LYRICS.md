@@ -51,4 +51,6 @@ Synthetic speech and sung vocals can be misheard. The editor is there to correct
 
 After lyrics exist, **Suggest visuals from lyrics** runs a local keyword analysis. It proposes mood, imagery, a stock search query, a template, and a lyric flow. You can change each of those. The suggestion can be wrong.
 
+The look chat can replace that suggestion when a free model is configured. If none is configured, the chat reports that and does not invent a reply.
+
 Background search uses official provider APIs only. See [PROVIDERS.md](PROVIDERS.md).

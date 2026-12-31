@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 — 2026-12-30
+
+- Keyless NASA and Wikimedia Commons search with browse-and-select backgrounds
+- Look chat for a configurable free local model; no reply is invented when none is configured
+
 ## 0.1.2 — 2026-12-30
 
 - Local lyric visual suggestions and editable lyric flow

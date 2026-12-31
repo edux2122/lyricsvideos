@@ -17,6 +17,9 @@ class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _pixabay;
   late final TextEditingController _googleKey;
   late final TextEditingController _googleCx;
+  late final TextEditingController _chatUrl;
+  late final TextEditingController _chatModel;
+  late final TextEditingController _chatKey;
 
   @override
   void initState() {
@@ -26,6 +29,9 @@ class _SettingsPageState extends State<SettingsPage> {
     _pixabay = TextEditingController(text: settings.pixabayApiKey);
     _googleKey = TextEditingController(text: settings.googleApiKey);
     _googleCx = TextEditingController(text: settings.googleSearchEngineId);
+    _chatUrl = TextEditingController(text: settings.chatBaseUrl);
+    _chatModel = TextEditingController(text: settings.chatModel);
+    _chatKey = TextEditingController(text: settings.chatApiKey);
   }
 
   @override
@@ -34,6 +40,9 @@ class _SettingsPageState extends State<SettingsPage> {
     _pixabay.dispose();
     _googleKey.dispose();
     _googleCx.dispose();
+    _chatUrl.dispose();
+    _chatModel.dispose();
+    _chatKey.dispose();
     super.dispose();
   }
 
@@ -72,6 +81,30 @@ class _SettingsPageState extends State<SettingsPage> {
             decoration: const InputDecoration(labelText: 'Google search engine ID'),
           ),
           const SizedBox(height: 20),
+          const Text('Chat model. Leave empty until you run a free local provider such as Ollama.'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _chatUrl,
+            decoration: const InputDecoration(
+              labelText: 'Chat base URL',
+              hintText: 'http://127.0.0.1:11434',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _chatModel,
+            decoration: const InputDecoration(
+              labelText: 'Chat model',
+              hintText: 'qwen2.5:1.5b',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _chatKey,
+            decoration: const InputDecoration(labelText: 'Chat API key (optional)'),
+            obscureText: true,
+          ),
+          const SizedBox(height: 20),
           FilledButton(
             onPressed: () async {
               await widget.controller.updateSettings(
@@ -80,6 +113,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   pixabayApiKey: _pixabay.text.trim(),
                   googleApiKey: _googleKey.text.trim(),
                   googleSearchEngineId: _googleCx.text.trim(),
+                  chatBaseUrl: _chatUrl.text.trim(),
+                  chatModel: _chatModel.text.trim(),
+                  chatApiKey: _chatKey.text.trim(),
                 ),
               );
               if (context.mounted) Navigator.of(context).pop();

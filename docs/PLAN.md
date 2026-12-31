@@ -19,6 +19,8 @@ Import MP3/MP4, edit and time lyrics, preview original templates, place cues on 
 - The user can change mood, lyric flow, template, and the chosen background
 - Official Pexels and Pixabay clients, plus Google Custom Search only when the user configures a key and search engine ID
 - Provider keys live in app settings and stay empty by default
+- Keyless NASA and Wikimedia Commons search, with browse-and-select backgrounds
+- Look chat wired to a configurable free OpenAI-compatible provider
 
 ## Remaining
 
@@ -27,5 +29,5 @@ Import MP3/MP4, edit and time lyrics, preview original templates, place cues on 
 - Store signing and packaging
 - Larger Whisper models for sung vocals; tiny/base models mis-hear some synthetic or sung audio
 - Waveform display and more templates
-- Live stock search once a user supplies free Pexels, Pixabay, or Google keys
-- A local language model for richer visual direction, if one can stay free and reproducible
+- Live Pexels, Pixabay, or Google search once a user supplies free keys
+- A user-installed local chat model; the app does not bundle model weights

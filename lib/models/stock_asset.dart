@@ -1,4 +1,19 @@
-enum StockProvider { pexels, pixabay, google }
+enum StockProvider { nasa, commons, pexels, pixabay, google }
+
+extension StockProviderLabel on StockProvider {
+  String get label => switch (this) {
+        StockProvider.nasa => 'NASA Image and Video Library',
+        StockProvider.commons => 'Wikimedia Commons',
+        StockProvider.pexels => 'Pexels',
+        StockProvider.pixabay => 'Pixabay',
+        StockProvider.google => 'Google Custom Search',
+      };
+
+  bool get needsKey => switch (this) {
+        StockProvider.nasa || StockProvider.commons => false,
+        StockProvider.pexels || StockProvider.pixabay || StockProvider.google => true,
+      };
+}
 
 enum StockMediaKind { image, video }
 

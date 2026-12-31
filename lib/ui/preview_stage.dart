@@ -26,16 +26,33 @@ class PreviewStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final path = backgroundPath;
+    final lower = path?.toLowerCase() ?? '';
     final hasImage = path != null &&
         path.isNotEmpty &&
-        !path.toLowerCase().endsWith('.mp4') &&
+        (lower.endsWith('.jpg') ||
+            lower.endsWith('.jpeg') ||
+            lower.endsWith('.png') ||
+            lower.endsWith('.webp')) &&
         File(path).existsSync();
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (hasImage) Image.file(File(path), fit: BoxFit.cover),
+          if (hasImage)
+            Image.file(
+              File(path),
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const ColoredBox(
+                color: Color(0xFF101018),
+                child: Center(
+                  child: Text(
+                    'This background image could not be previewed.',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                ),
+              ),
+            ),
           CustomPaint(
             painter: _PreviewPainter(
               template: template,

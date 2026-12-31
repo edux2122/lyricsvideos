@@ -18,6 +18,7 @@ class TemplatePanel extends StatefulWidget {
 class _TemplatePanelState extends State<TemplatePanel> {
   late final TextEditingController _mood;
   late final TextEditingController _query;
+  late final TextEditingController _prompt;
 
   EditorController get controller => widget.controller;
 
@@ -26,6 +27,7 @@ class _TemplatePanelState extends State<TemplatePanel> {
     super.initState();
     _mood = TextEditingController(text: controller.project.visual.mood);
     _query = TextEditingController(text: controller.project.visual.searchQuery);
+    _prompt = TextEditingController();
     controller.addListener(_syncFields);
   }
 
@@ -34,8 +36,15 @@ class _TemplatePanelState extends State<TemplatePanel> {
         !_mood.selection.isValid) {
       _mood.text = controller.project.visual.mood;
     }
-    if (_query.text.isEmpty && controller.project.visual.searchQuery.isNotEmpty) {
+    if (_query.text != controller.project.visual.searchQuery &&
+        controller.project.visual.searchQuery.isNotEmpty &&
+        !_query.selection.isValid) {
       _query.text = controller.project.visual.searchQuery;
+    }
+    if (_mood.text != controller.project.visual.mood &&
+        controller.project.visual.mood.isNotEmpty &&
+        !_mood.selection.isValid) {
+      _mood.text = controller.project.visual.mood;
     }
   }
 
@@ -44,6 +53,7 @@ class _TemplatePanelState extends State<TemplatePanel> {
     controller.removeListener(_syncFields);
     _mood.dispose();
     _query.dispose();
+    _prompt.dispose();
     super.dispose();
   }
 
@@ -60,7 +70,7 @@ class _TemplatePanelState extends State<TemplatePanel> {
               const Text('Templates', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               const Text(
-                'Original layouts using SIL Open Font License type. Search the web for a background after you add a free provider key.',
+                'Original layouts using SIL Open Font License type. Search NASA or Wikimedia Commons without a key, or add a free Pexels, Pixabay, or Google key.',
                 style: TextStyle(color: Colors.white70, fontSize: 12),
               ),
               const SizedBox(height: 12),
@@ -104,6 +114,34 @@ class _TemplatePanelState extends State<TemplatePanel> {
                   ),
                 ),
               const SizedBox(height: 16),
+              const Text('Look chat', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text(
+                'Describe the look. A configured free model applies template, lyric flow, and search. Nothing is invented if no model is configured.',
+                style: TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _prompt,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'What should this song look like?',
+                ),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonal(
+                onPressed: controller.busy
+                    ? null
+                    : () => controller.sendVisualPrompt(_prompt.text),
+                child: const Text('Apply look'),
+              ),
+              for (final line in controller.chatLines)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(line, style: const TextStyle(fontSize: 12)),
+                ),
+              const SizedBox(height: 16),
               const Text('Web background', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               TextField(
@@ -115,11 +153,17 @@ class _TemplatePanelState extends State<TemplatePanel> {
               DropdownButtonFormField<StockProvider>(
                 key: ValueKey(controller.stockProvider),
                 initialValue: controller.stockProvider,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Provider'),
-                items: const [
-                  DropdownMenuItem(value: StockProvider.pexels, child: Text('Pexels')),
-                  DropdownMenuItem(value: StockProvider.pixabay, child: Text('Pixabay')),
-                  DropdownMenuItem(value: StockProvider.google, child: Text('Google Custom Search')),
+                items: [
+                  for (final provider in StockProvider.values)
+                    DropdownMenuItem(
+                      value: provider,
+                      child: Text(
+                        provider.needsKey ? '${provider.label} (free key)' : '${provider.label} (no key)',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                 ],
                 onChanged: (value) {
                   if (value != null) controller.setStockProvider(value);
@@ -129,6 +173,7 @@ class _TemplatePanelState extends State<TemplatePanel> {
               DropdownButtonFormField<StockMediaKind>(
                 key: ValueKey(controller.stockKind),
                 initialValue: controller.stockKind,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Media'),
                 items: const [
                   DropdownMenuItem(value: StockMediaKind.image, child: Text('Image')),
@@ -170,11 +215,22 @@ class _TemplatePanelState extends State<TemplatePanel> {
                   ),
                 ),
               for (final asset in controller.stockResults)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(asset.credit, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(asset.kind.name),
-                  onTap: controller.busy ? null : () => controller.useStockAsset(asset),
+                Card(
+                  color: const Color(0xFF1C1C24),
+                  child: ListTile(
+                    leading: asset.previewUrl.isEmpty
+                        ? const Icon(Icons.image_outlined)
+                        : Image.network(
+                            asset.previewUrl,
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+                          ),
+                    title: Text(asset.credit, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle: Text('${asset.provider.label} · ${asset.kind.name}'),
+                    onTap: controller.busy ? null : () => controller.useStockAsset(asset),
+                  ),
                 ),
               const SizedBox(height: 12),
               for (final template in lyricTemplates)

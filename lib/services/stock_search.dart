@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../models/app_settings.dart';
 import '../models/stock_asset.dart';
+import 'ffmpeg_locator.dart';
 
 class StockSearchException implements Exception {
   StockSearchException(this.message);
@@ -28,6 +29,8 @@ Future<List<StockAsset>> searchStock({
   final httpClient = client ?? http.Client();
   try {
     return await switch (provider) {
+      StockProvider.nasa => _searchNasa(httpClient, trimmed, kind),
+      StockProvider.commons => _searchCommons(httpClient, trimmed, kind),
       StockProvider.pexels => _searchPexels(httpClient, trimmed, settings, kind),
       StockProvider.pixabay => _searchPixabay(httpClient, trimmed, settings, kind),
       StockProvider.google => _searchGoogle(httpClient, trimmed, settings, kind),
@@ -46,16 +49,29 @@ Future<String> downloadStockAsset(
 }) async {
   final httpClient = client ?? http.Client();
   try {
-    final response = await httpClient.get(Uri.parse(asset.downloadUrl));
+    final downloadUrl = asset.provider == StockProvider.nasa
+        ? await _nasaDownloadUrl(httpClient, asset)
+        : asset.downloadUrl;
+    final response = await httpClient.get(
+      Uri.parse(downloadUrl),
+      headers: _headersFor(asset.provider),
+    );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StockSearchException(
         'Could not download ${asset.provider.name} asset (${response.statusCode}).',
       );
     }
-    final ext = asset.kind == StockMediaKind.video ? 'mp4' : 'jpg';
-    final path = p.join(directory, '${asset.provider.name}_${asset.id}.$ext');
+    final sniffed = _sniffExtension(response.bodyBytes);
+    final ext = sniffed ?? _extensionFor(downloadUrl, asset.kind);
+    final safeId = asset.id
+        .replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '_')
+        .replaceAll(RegExp(r'\.(jpg|jpeg|png|webp|tif|tiff|mp4|webm|ogv)$', caseSensitive: false), '');
     await Directory(directory).create(recursive: true);
+    final path = p.join(directory, '${asset.provider.name}_$safeId.$ext');
     await File(path).writeAsBytes(response.bodyBytes);
+    if (asset.kind == StockMediaKind.image && (ext == 'tif' || ext == 'tiff')) {
+      return await _convertImageToJpeg(path);
+    }
     return path;
   } finally {
     if (client == null) {
@@ -123,7 +139,7 @@ Future<List<StockAsset>> _searchGoogle(
   }
   if (kind == StockMediaKind.video) {
     throw StockSearchException(
-      'Google Custom Search is used for images only. Use Pexels or Pixabay for video.',
+      'Google Custom Search is used for images only. Use NASA, Wikimedia Commons, Pexels, or Pixabay for video.',
     );
   }
   final uri = Uri.https('www.googleapis.com', '/customsearch/v1', {
@@ -138,12 +154,226 @@ Future<List<StockAsset>> _searchGoogle(
   return parseGoogle(jsonDecode(response.body));
 }
 
+const commonsUserAgent =
+    'LyricsVideos/0.1 (https://github.com/edux2122/lyricsvideos)';
+
+Map<String, String> _headersFor(StockProvider provider) {
+  if (provider == StockProvider.commons) {
+    return {'User-Agent': commonsUserAgent, 'Api-User-Agent': commonsUserAgent};
+  }
+  return const {};
+}
+
+Future<List<StockAsset>> _searchNasa(
+  http.Client client,
+  String query,
+  StockMediaKind kind,
+) async {
+  final uri = Uri.https('images-api.nasa.gov', '/search', {
+    'q': query,
+    'media_type': kind == StockMediaKind.video ? 'video' : 'image',
+    'page_size': '12',
+  });
+  final response = await client.get(uri);
+  _ensureOk(response, 'NASA');
+  return parseNasa(jsonDecode(response.body), kind);
+}
+
+Future<String> _nasaDownloadUrl(http.Client client, StockAsset asset) async {
+  final response = await client.get(
+    Uri.https('images-api.nasa.gov', '/asset/${asset.id}'),
+  );
+  _ensureOk(response, 'NASA');
+  final decoded = jsonDecode(response.body);
+  final items = decoded is Map
+      ? ((decoded['collection'] as Map?)?['items'] as List? ?? const [])
+      : const [];
+  final hrefs = [
+    for (final item in items)
+      if (item is Map) _https('${item['href'] ?? ''}'),
+  ];
+  final chosen = chooseNasaDownloadHref(hrefs, asset.kind);
+  if (chosen.isEmpty) {
+    throw StockSearchException('NASA did not return a downloadable file for ${asset.id}.');
+  }
+  return chosen;
+}
+
+String chooseNasaDownloadHref(Iterable<String> hrefs, StockMediaKind kind) {
+  final urls = hrefs.where((href) => href.isNotEmpty).toList();
+  if (kind == StockMediaKind.video) {
+    for (final marker in ['~medium.mp4', '~mobile.mp4', '.mp4', '.webm']) {
+      final match = urls.where((href) => href.toLowerCase().contains(marker));
+      if (match.isNotEmpty) return match.first;
+    }
+  } else {
+    for (final marker in ['~large.jpg', '~medium.jpg', '.jpg', '.jpeg', '.png', '.webp']) {
+      final match = urls.where((href) => href.toLowerCase().contains(marker));
+      if (match.isNotEmpty) return match.first;
+    }
+  }
+  return urls.isEmpty ? '' : urls.first;
+}
+
+Future<List<StockAsset>> _searchCommons(
+  http.Client client,
+  String query,
+  StockMediaKind kind,
+) async {
+  final filetype = kind == StockMediaKind.video ? 'video' : 'bitmap';
+  final uri = Uri.https('commons.wikimedia.org', '/w/api.php', {
+    'action': 'query',
+    'format': 'json',
+    'generator': 'search',
+    'gsrsearch': '$query filetype:$filetype',
+    'gsrnamespace': '6',
+    'gsrlimit': '12',
+    'prop': 'imageinfo',
+    'iiprop': 'url|size|mime|extmetadata',
+    'iiurlwidth': '320',
+  });
+  final response = await client.get(uri, headers: _headersFor(StockProvider.commons));
+  _ensureOk(response, 'Wikimedia Commons');
+  final decoded = jsonDecode(response.body);
+  if (decoded is Map && decoded['error'] is Map) {
+    final info = '${(decoded['error'] as Map)['info'] ?? 'search failed'}';
+    throw StockSearchException('Wikimedia Commons: $info');
+  }
+  return parseCommons(decoded, kind);
+}
+
+String _https(String url) => url.startsWith('http://') ? 'https://${url.substring(7)}' : url;
+
+String _extensionFor(String url, StockMediaKind kind) {
+  final path = Uri.tryParse(url)?.path.toLowerCase() ?? '';
+  for (final ext in ['mp4', 'webm', 'ogv', 'jpg', 'jpeg', 'png', 'webp', 'tif', 'tiff']) {
+    if (path.endsWith('.$ext')) return ext == 'jpeg' ? 'jpg' : ext;
+  }
+  return kind == StockMediaKind.video ? 'mp4' : 'jpg';
+}
+
+String? _sniffExtension(List<int> bytes) {
+  if (bytes.length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF) {
+    return 'jpg';
+  }
+  if (bytes.length >= 8 &&
+      bytes[0] == 0x89 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x4E &&
+      bytes[3] == 0x47) {
+    return 'png';
+  }
+  if (bytes.length >= 12 &&
+      bytes[0] == 0x52 &&
+      bytes[1] == 0x49 &&
+      bytes[2] == 0x46 &&
+      bytes[3] == 0x46 &&
+      bytes[8] == 0x57 &&
+      bytes[9] == 0x45 &&
+      bytes[10] == 0x42 &&
+      bytes[11] == 0x50) {
+    return 'webp';
+  }
+  if (bytes.length >= 4 &&
+      ((bytes[0] == 0x49 && bytes[1] == 0x49 && bytes[2] == 0x2A && bytes[3] == 0x00) ||
+          (bytes[0] == 0x4D && bytes[1] == 0x4D && bytes[2] == 0x00 && bytes[3] == 0x2A))) {
+    return 'tif';
+  }
+  return null;
+}
+
+Future<String> _convertImageToJpeg(String sourcePath) async {
+  final toolchain = await locateToolchain();
+  final ffmpeg = toolchain.ffmpegPath;
+  if (ffmpeg == null) {
+    throw StockSearchException(
+      'This image is a TIFF. Install FFmpeg so the app can convert it for preview and export.',
+    );
+  }
+  final outputPath = p.setExtension(sourcePath, '.jpg');
+  final result = await Process.run(ffmpeg, [
+    '-y',
+    '-i',
+    sourcePath,
+    '-frames:v',
+    '1',
+    outputPath,
+  ]);
+  if (result.exitCode != 0 || !File(outputPath).existsSync()) {
+    throw StockSearchException('Could not convert the downloaded TIFF image to JPEG.');
+  }
+  return outputPath;
+}
+
 void _ensureOk(http.Response response, String provider) {
   if (response.statusCode < 200 || response.statusCode >= 300) {
     throw StockSearchException(
       '$provider request failed (${response.statusCode}). Check the configured key.',
     );
   }
+}
+
+List<StockAsset> parseNasa(Object? decoded, StockMediaKind kind) {
+  if (decoded is! Map) return const [];
+  final items = (decoded['collection'] as Map?)?['items'];
+  if (items is! List) return const [];
+  return [
+    for (final raw in items)
+      if (raw is Map) _nasaItem(raw, kind),
+  ].where((asset) => asset.id.isNotEmpty).toList();
+}
+
+StockAsset _nasaItem(Map raw, StockMediaKind kind) {
+  final data = (raw['data'] as List? ?? const []).whereType<Map>();
+  final meta = data.isEmpty ? const {} : data.first;
+  final links = (raw['links'] as List? ?? const []).whereType<Map>();
+  final preview = links.isEmpty ? '' : _https('${links.first['href'] ?? ''}');
+  final id = '${meta['nasa_id'] ?? ''}';
+  final title = '${meta['title'] ?? id}';
+  return StockAsset(
+    provider: StockProvider.nasa,
+    kind: kind,
+    id: id,
+    previewUrl: preview,
+    downloadUrl: preview,
+    pageUrl: 'https://images.nasa.gov/details/$id',
+    credit: 'NASA: $title',
+  );
+}
+
+List<StockAsset> parseCommons(Object? decoded, StockMediaKind kind) {
+  if (decoded is! Map) return const [];
+  final pages = (decoded['query'] as Map?)?['pages'];
+  if (pages is! Map) return const [];
+  final ordered = pages.values.whereType<Map>().toList()
+    ..sort((a, b) => ((a['index'] as int?) ?? 0).compareTo((b['index'] as int?) ?? 0));
+  return [
+    for (final page in ordered)
+      if ((page['imageinfo'] as List?)?.isNotEmpty ?? false)
+        _commonsItem(page, kind),
+  ];
+}
+
+StockAsset _commonsItem(Map page, StockMediaKind kind) {
+  final info = (page['imageinfo'] as List).first as Map;
+  final meta = info['extmetadata'] as Map? ?? const {};
+  final artist = _stripHtml('${(meta['Artist'] as Map?)?['value'] ?? 'Wikimedia Commons'}');
+  final title = '${page['title'] ?? ''}'.replaceFirst('File:', '');
+  return StockAsset(
+    provider: StockProvider.commons,
+    kind: kind,
+    id: title,
+    previewUrl: '${info['thumburl'] ?? info['url'] ?? ''}',
+    downloadUrl: '${info['url'] ?? ''}',
+    pageUrl: '${info['descriptionurl'] ?? ''}',
+    credit: '$title by $artist on Wikimedia Commons',
+    width: info['width'] as int?,
+    height: info['height'] as int?,
+  );
+}
+
+String _stripHtml(String value) {
+  return value.replaceAll(RegExp(r'<[^>]+>'), '').trim();
 }
 
 List<StockAsset> parsePexels(Object? decoded, StockMediaKind kind) {

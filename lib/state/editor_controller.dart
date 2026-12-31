@@ -20,6 +20,7 @@ import '../services/project_io.dart';
 import '../services/settings_store.dart';
 import '../services/stock_search.dart';
 import '../services/transcription_service.dart';
+import '../services/visual_chat.dart';
 import '../services/visual_director.dart';
 import '../templates/template_spec.dart';
 
@@ -69,8 +70,9 @@ class EditorController extends ChangeNotifier {
   String? lastExportPath;
   AppSettings settings = const AppSettings();
   List<StockAsset> stockResults = const [];
-  StockProvider stockProvider = StockProvider.pexels;
+  StockProvider stockProvider = StockProvider.nasa;
   StockMediaKind stockKind = StockMediaKind.image;
+  final List<String> chatLines = <String>[];
 
   LyricTemplate get template => templateById(project.templateId);
   LyricCue? get activeCue => cueAt(project.cues, positionMs);
@@ -134,6 +136,27 @@ class EditorController extends ChangeNotifier {
     stockKind = kind;
     stockResults = const [];
     notifyListeners();
+  }
+
+  Future<void> sendVisualPrompt(String prompt) async {
+    await _guard(() async {
+      status = 'Asking the configured chat model…';
+      notifyListeners();
+      final plan = await askVisualChat(
+        prompt: prompt,
+        lyrics: project.lyricsText,
+        settings: settings,
+      );
+      chatLines.add('You: ${prompt.trim()}');
+      chatLines.add('Model: ${plan.reply}');
+      project.visual.mood = plan.mood;
+      project.visual.searchQuery = plan.searchQuery;
+      project.visual.lyricFlow = plan.lyricFlow;
+      project.visual.treatmentNote = plan.reply;
+      project.templateId = plan.templateId;
+      applyLyricFlow(project.cues, plan.lyricFlow);
+      status = 'Applied the model plan. Review it, then search for a background.';
+    });
   }
 
   Future<void> searchStockMedia() async {

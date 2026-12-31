@@ -25,3 +25,15 @@
 - Live provider search was not run because no free user key was configured
 - Empty-key errors and provider JSON parsing are covered by tests
 
+## 2026-12-30 keyless search and look chat
+
+- Added keyless NASA Image and Video Library search and Wikimedia Commons search
+- Search results can be browsed and selected into the lyric video
+- Added a look chat that calls a configured free model and does not invent replies
+- Live NASA search, selection, preview, and export were verified without a key
+- Wikimedia Commons search and download succeeded earlier without a key; a later search returned the busy error and the app showed it
+- NASA image selection prefers a JPEG so the preview can show the background
+- A public Qwen2.5 1.5B model ran locally with no API key and returned a look plan the app applied
+- With no model configured, the look chat showed an error and did not invent a reply
+- Pexels, Pixabay, and Google still need a user-supplied free key
+

@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lyricsvideos/models/app_settings.dart';
 import 'package:lyricsvideos/models/lyric_cue.dart';
 import 'package:lyricsvideos/models/stock_asset.dart';
 import 'package:lyricsvideos/services/stock_search.dart';
+import 'package:lyricsvideos/services/visual_chat.dart';
 import 'package:lyricsvideos/services/visual_director.dart';
 
 void main() {
@@ -118,5 +121,92 @@ void main() {
     });
     expect(google.single.provider, StockProvider.google);
     expect(google.single.credit, contains('example.com'));
+  });
+
+  test('keyless NASA and Commons JSON maps to browsable assets', () {
+    final nasa = parseNasa({
+      'collection': {
+        'items': [
+          {
+            'data': [
+              {'nasa_id': 'PIA06337', 'title': 'The Night Sky on Mars'},
+            ],
+            'links': [
+              {'href': 'http://images-assets.nasa.gov/image/PIA06337/PIA06337~thumb.jpg'},
+            ],
+          },
+        ],
+      },
+    }, StockMediaKind.image);
+    expect(nasa.single.provider, StockProvider.nasa);
+    expect(nasa.single.previewUrl, startsWith('https://'));
+    expect(nasa.single.credit, contains('Night Sky'));
+    expect(
+      chooseNasaDownloadHref(
+        [
+          'https://images-assets.nasa.gov/image/201105250013HQ/201105250013HQ~orig.tif',
+          'https://images-assets.nasa.gov/image/201105250013HQ/201105250013HQ~medium.jpg',
+          'https://images-assets.nasa.gov/image/201105250013HQ/201105250013HQ~thumb.jpg',
+        ],
+        StockMediaKind.image,
+      ),
+      contains('~medium.jpg'),
+    );
+
+    final commons = parseCommons({
+      'query': {
+        'pages': {
+          '1': {
+            'index': 1,
+            'title': 'File:Concert.jpg',
+            'imageinfo': [
+              {
+                'url': 'https://upload.wikimedia.org/concert.jpg',
+                'thumburl': 'https://upload.wikimedia.org/concert-thumb.jpg',
+                'descriptionurl': 'https://commons.wikimedia.org/wiki/File:Concert.jpg',
+                'extmetadata': {
+                  'Artist': {'value': '<a href="#">Ada</a>'},
+                },
+              },
+            ],
+          },
+        },
+      },
+    }, StockMediaKind.image);
+    expect(commons.single.credit, contains('Ada'));
+    expect(commons.single.provider, StockProvider.commons);
+  });
+
+  test('chat refuses to invent a reply when no model is configured', () async {
+    expect(
+      () => askVisualChat(
+        prompt: 'dark concert stage',
+        lyrics: 'light light on the empty stage.',
+        settings: const AppSettings(),
+      ),
+      throwsA(
+        isA<VisualChatException>().having(
+          (error) => error.message,
+          'message',
+          contains('No chat model is configured'),
+        ),
+      ),
+    );
+  });
+
+  test('chat plan parser applies only a complete model JSON reply', () {
+    final plan = parseVisualChatResponse(jsonEncode({
+      'choices': [
+        {
+          'message': {
+            'content':
+                '{"reply":"Use a dark stage.","mood":"night","templateId":"neon_night","lyricFlow":"center","searchQuery":"concert stage"}',
+          },
+        },
+      ],
+    }));
+    expect(plan.templateId, 'neon_night');
+    expect(plan.lyricFlow, 'center');
+    expect(plan.searchQuery, 'concert stage');
   });
 }

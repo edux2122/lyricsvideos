@@ -2,5 +2,8 @@
   "pexelsApiKey": "",
   "pixabayApiKey": "",
   "googleApiKey": "",
-  "googleSearchEngineId": ""
+  "googleSearchEngineId": "",
+  "chatBaseUrl": "",
+  "chatModel": "",
+  "chatApiKey": ""
 }
