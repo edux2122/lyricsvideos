@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:lyricsvideos/models/app_settings.dart';
 import 'package:lyricsvideos/models/lyric_cue.dart';
 import 'package:lyricsvideos/models/stock_asset.dart';
@@ -175,6 +177,134 @@ void main() {
     }, StockMediaKind.image);
     expect(commons.single.credit, contains('Ada'));
     expect(commons.single.provider, StockProvider.commons);
+  });
+
+  test('Commons busy responses are recognized', () {
+    expect(
+      isCommonsBusyError({
+        'error': {
+          'code': 'cirrussearch-too-busy-error',
+          'info': 'Search is currently too busy. Please try again later.',
+        },
+      }),
+      isTrue,
+    );
+    expect(isCommonsBusyError({'query': {'pages': {}}}), isFalse);
+  });
+
+  test('Commons search retries a busy API and then returns results', () async {
+    var calls = 0;
+    final client = MockClient((request) async {
+      calls += 1;
+      expect(request.url.host, 'commons.wikimedia.org');
+      expect(request.headers['User-Agent'], commonsUserAgent);
+      if (calls < 3) {
+        return http.Response(
+          jsonEncode({
+            'error': {
+              'code': 'cirrussearch-too-busy-error',
+              'info': 'Search is currently too busy. Please try again later.',
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response(
+        jsonEncode({
+          'query': {
+            'pages': {
+              '1': {
+                'index': 1,
+                'title': 'File:Concert.jpg',
+                'imageinfo': [
+                  {
+                    'url': 'https://upload.wikimedia.org/concert.jpg',
+                    'thumburl': 'https://upload.wikimedia.org/concert-thumb.jpg',
+                    'descriptionurl': 'https://commons.wikimedia.org/wiki/File:Concert.jpg',
+                    'extmetadata': {
+                      'Artist': {'value': 'Ada'},
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        }),
+        200,
+      );
+    });
+    final results = await searchStock(
+      provider: StockProvider.commons,
+      query: 'concert stage',
+      settings: const AppSettings(),
+      client: client,
+    );
+    expect(calls, 3);
+    expect(results.single.credit, contains('Ada'));
+  });
+
+  test('Commons search keeps the busy error after retries', () async {
+    var calls = 0;
+    final client = MockClient((request) async {
+      calls += 1;
+      return http.Response(
+        jsonEncode({
+          'error': {
+            'code': 'cirrussearch-too-busy-error',
+            'info': 'Search is currently too busy. Please try again later.',
+          },
+        }),
+        200,
+      );
+    });
+    await expectLater(
+      () => searchStock(
+        provider: StockProvider.commons,
+        query: 'concert stage',
+        settings: const AppSettings(),
+        client: client,
+      ),
+      throwsA(
+        isA<StockSearchException>().having(
+          (error) => error.message,
+          'message',
+          contains('Search is currently too busy'),
+        ),
+      ),
+    );
+    expect(calls, 4);
+  });
+
+  test('NASA keyless search maps live-shaped JSON without a key', () async {
+    final client = MockClient((request) async {
+      expect(request.url.host, 'images-api.nasa.gov');
+      expect(request.url.queryParameters['q'], 'earth');
+      return http.Response(
+        jsonEncode({
+          'collection': {
+            'items': [
+              {
+                'data': [
+                  {'nasa_id': 'PIA00342', 'title': 'The Earth & Moon'},
+                ],
+                'links': [
+                  {'href': 'https://images-assets.nasa.gov/image/PIA00342/PIA00342~thumb.jpg'},
+                ],
+              },
+            ],
+          },
+        }),
+        200,
+      );
+    });
+    final results = await searchStock(
+      provider: StockProvider.nasa,
+      query: 'earth',
+      settings: const AppSettings(),
+      client: client,
+    );
+    expect(results.single.id, 'PIA00342');
+    expect(results.single.credit, contains('Earth'));
   });
 
   test('chat refuses to invent a reply when no model is configured', () async {

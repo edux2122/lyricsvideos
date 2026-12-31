@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "Eduardo Marín" "\0"
+            VALUE "CompanyName", "Lyrics Videos" "\0"
             VALUE "FileDescription", "Lyrics Videos" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "lyricsvideos" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2027 Eduardo Marín" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2027 Lyrics Videos" "\0"
             VALUE "OriginalFilename", "lyricsvideos.exe" "\0"
             VALUE "ProductName", "Lyrics Videos" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

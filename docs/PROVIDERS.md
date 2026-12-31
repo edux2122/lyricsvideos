@@ -27,7 +27,7 @@ See https://commons.wikimedia.org/wiki/Commons:API
 
 Each file has its own license. The app stores the file credit. Review the license before you publish.
 
-If Commons search is busy, the app shows that API error and does not invent results.
+If Commons search is busy, the app retries the official API. If it stays busy, the app shows that API error and does not invent results.
 
 ## Pexels
 
@@ -75,4 +75,4 @@ If the URL or model is empty, the chat shows an error and does not invent a repl
 
 ## What was verified here
 
-NASA keyless search returned live results. Selecting a NASA image downloaded a JPEG, the editor preview showed that photo behind the lyrics, and an export used it as the background. Wikimedia Commons keyless search returned live results earlier and a selected Commons image was downloaded. A later Commons search returned the busy error, and the app showed that error without inventing results. `ollama pull` could not fetch model blobs here, so a public Qwen2.5 1.5B Instruct GGUF was downloaded from Hugging Face and imported into local Ollama. With that model configured and no API key, the look chat returned a plan and the app applied mood, template, lyric flow, and search query. A 0.5B model returned an invalid lyric flow, and that reply was not a usable plan. With no model configured, the chat showed an error and did not invent a reply. Pexels, Pixabay, and Google still need a user-supplied free key.
+NASA keyless search returned live results, and selecting a NASA image downloaded a JPEG. Wikimedia Commons keyless search returned live results after retries when the API was busy, and selecting a Commons image downloaded a JPEG. If Commons stays busy, the app shows that API error and does not invent results. Pexels, Pixabay, and Google still need a user-supplied free key. With no key configured, those searches stop with the empty-key error and do not send a request.

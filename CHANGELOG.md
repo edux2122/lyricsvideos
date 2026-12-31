@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 — 2026-12-30
+
+- Wikimedia Commons search retries when the official API reports that search is busy
+
 ## 0.1.3 — 2026-12-30
 
 - Keyless NASA and Wikimedia Commons search with browse-and-select backgrounds

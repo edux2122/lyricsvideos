@@ -54,5 +54,15 @@ app.*.map.json
 /exports/
 *.lvproj.json.bak
 .venv/
+
+# Local secrets and provider settings. Never commit keys.
+.env
+.env.*
+!.env.example
 lyricsvideos_settings.json
+**/lyricsvideos_settings.json
+config.json
+*.pem
+*.p12
+*.key
 

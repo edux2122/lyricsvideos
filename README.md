@@ -78,6 +78,6 @@ The application source stays MIT and reproducible. Provider keys are user config
 
 ## License
 
-Application source: MIT, copyright 2027 Eduardo Marín. See [LICENSE](LICENSE).
+Application source: MIT. See [LICENSE](LICENSE).
 
 Bundled fonts are SIL Open Font License 1.1. FFmpeg is a separate program; see [docs/FFMPEG.md](docs/FFMPEG.md).

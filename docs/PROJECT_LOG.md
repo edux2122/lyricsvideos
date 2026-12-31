@@ -2,7 +2,7 @@
 
 ## 2026-12-30
 
-- Started from an empty repository with README and MIT license (copyright 2027 Eduardo Marín)
+- Started from an empty repository with README and MIT license
 - Chose Flutter for one UI codebase and FFmpeg for probe/export
 - Implemented milestone 1: import, lyric edit/sync, templates, timeline, export path
 - Verified on Linux: unit tests, widget test, ffprobe import, FFmpeg lyric-video export
@@ -35,5 +35,12 @@
 - NASA image selection prefers a JPEG so the preview can show the background
 - A public Qwen2.5 1.5B model ran locally with no API key and returned a look plan the app applied
 - With no model configured, the look chat showed an error and did not invent a reply
+- Pexels, Pixabay, and Google still need a user-supplied free key
+
+## 2026-12-30 search retry and privacy
+
+- Wikimedia Commons search retries when the official API reports that search is busy
+- Local `.env` files and provider settings files are ignored by git
+- NASA and Wikimedia Commons live search and download were run again without a key
 - Pexels, Pixabay, and Google still need a user-supplied free key
 

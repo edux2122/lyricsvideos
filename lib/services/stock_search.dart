@@ -215,6 +215,18 @@ String chooseNasaDownloadHref(Iterable<String> hrefs, StockMediaKind kind) {
   return urls.isEmpty ? '' : urls.first;
 }
 
+bool isCommonsBusyError(Object? decoded, {int? statusCode}) {
+  if (statusCode == 429 || statusCode == 503) return true;
+  if (decoded is! Map || decoded['error'] is! Map) return false;
+  final error = decoded['error'] as Map;
+  final code = '${error['code'] ?? ''}'.toLowerCase();
+  final info = '${error['info'] ?? ''}'.toLowerCase();
+  return code.contains('too-busy') ||
+      code.contains('ratelimit') ||
+      info.contains('too busy') ||
+      info.contains('rate limit');
+}
+
 Future<List<StockAsset>> _searchCommons(
   http.Client client,
   String query,
@@ -232,14 +244,35 @@ Future<List<StockAsset>> _searchCommons(
     'iiprop': 'url|size|mime|extmetadata',
     'iiurlwidth': '320',
   });
-  final response = await client.get(uri, headers: _headersFor(StockProvider.commons));
-  _ensureOk(response, 'Wikimedia Commons');
-  final decoded = jsonDecode(response.body);
-  if (decoded is Map && decoded['error'] is Map) {
-    final info = '${(decoded['error'] as Map)['info'] ?? 'search failed'}';
-    throw StockSearchException('Wikimedia Commons: $info');
+  const attempts = 4;
+  StockSearchException? lastBusy;
+  for (var attempt = 0; attempt < attempts; attempt++) {
+    final response = await client.get(uri, headers: _headersFor(StockProvider.commons));
+    Object? decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {
+      decoded = null;
+    }
+    if (isCommonsBusyError(decoded, statusCode: response.statusCode)) {
+      final info = decoded is Map && decoded['error'] is Map
+          ? '${(decoded['error'] as Map)['info'] ?? 'Search is currently too busy. Please try again later.'}'
+          : 'Search is currently too busy. Please try again later.';
+      lastBusy = StockSearchException('Wikimedia Commons: $info');
+      if (attempt < attempts - 1) {
+        await Future<void>.delayed(Duration(seconds: 1 << attempt));
+        continue;
+      }
+      throw lastBusy;
+    }
+    _ensureOk(response, 'Wikimedia Commons');
+    if (decoded is Map && decoded['error'] is Map) {
+      final info = '${(decoded['error'] as Map)['info'] ?? 'search failed'}';
+      throw StockSearchException('Wikimedia Commons: $info');
+    }
+    return parseCommons(decoded, kind);
   }
-  return parseCommons(decoded, kind);
+  throw lastBusy ?? StockSearchException('Wikimedia Commons: search failed');
 }
 
 String _https(String url) => url.startsWith('http://') ? 'https://${url.substring(7)}' : url;
