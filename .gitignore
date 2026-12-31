@@ -54,4 +54,5 @@ app.*.map.json
 /exports/
 *.lvproj.json.bak
 .venv/
+lyricsvideos_settings.json
 

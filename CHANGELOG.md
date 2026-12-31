@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 — 2026-12-30
+
+- Local lyric visual suggestions and editable lyric flow
+- Official Pexels, Pixabay, and Google Custom Search clients with empty default keys
+- README AI declaration and provider setup docs
+
 ## 0.1.1 — 2026-12-30
 
 - Local faster-whisper transcription with word timestamps

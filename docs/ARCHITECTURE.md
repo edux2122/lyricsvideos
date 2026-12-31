@@ -9,6 +9,8 @@ EditorController
         │
  ┌──────┼──────────────┬────────────────┐
  probe  lyrics/sync    templates/ASS    local ASR
+                              │
+                     stock search (optional keys)
         │
      FFmpeg / ffprobe (desktop process)
 ```
@@ -16,7 +18,7 @@ EditorController
 ## Layers
 
 - `lib/models` — project, media info, lyric cues, export presets
-- `lib/services` — FFmpeg probe/export, ASS writer, project JSON, local transcription
+- `lib/services` — FFmpeg probe/export, ASS writer, project JSON, local transcription, visual direction, official stock search
 - `lib/templates` — original template specs
 - `lib/ui` — import, lyric editor, preview painter, timeline
 - `tool/pipeline_cli.dart` — headless probe, transcribe, and export

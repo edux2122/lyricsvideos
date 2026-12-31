@@ -13,6 +13,13 @@ Import MP3/MP4, edit and time lyrics, preview original templates, place cues on 
 - GitHub Actions for `flutter analyze` and `flutter test` on pull requests
 - Android debug APK built in this Linux environment
 
+## Visuals and web search now in this branch
+
+- Local lyric analysis suggests mood, imagery, template, search query, and lyric flow
+- The user can change mood, lyric flow, template, and the chosen background
+- Official Pexels and Pixabay clients, plus Google Custom Search only when the user configures a key and search engine ID
+- Provider keys live in app settings and stay empty by default
+
 ## Remaining
 
 - iOS, macOS, and Windows binaries (need those toolchains)
@@ -20,3 +27,5 @@ Import MP3/MP4, edit and time lyrics, preview original templates, place cues on 
 - Store signing and packaging
 - Larger Whisper models for sung vocals; tiny/base models mis-hear some synthetic or sung audio
 - Waveform display and more templates
+- Live stock search once a user supplies free Pexels, Pixabay, or Google keys
+- A local language model for richer visual direction, if one can stay free and reproducible

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/lyric_cue.dart';
@@ -11,6 +13,7 @@ class PreviewStage extends StatelessWidget {
     required this.positionMs,
     required this.durationMs,
     required this.title,
+    this.backgroundPath,
   });
 
   final LyricTemplate template;
@@ -18,19 +21,32 @@ class PreviewStage extends StatelessWidget {
   final int positionMs;
   final int durationMs;
   final String title;
+  final String? backgroundPath;
 
   @override
   Widget build(BuildContext context) {
+    final path = backgroundPath;
+    final hasImage = path != null &&
+        path.isNotEmpty &&
+        !path.toLowerCase().endsWith('.mp4') &&
+        File(path).existsSync();
     return AspectRatio(
       aspectRatio: 16 / 9,
-      child: CustomPaint(
-        painter: _PreviewPainter(
-          template: template,
-          cue: cue,
-          positionMs: positionMs,
-          durationMs: durationMs,
-          title: title,
-        ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (hasImage) Image.file(File(path), fit: BoxFit.cover),
+          CustomPaint(
+            painter: _PreviewPainter(
+              template: template,
+              cue: cue,
+              positionMs: positionMs,
+              durationMs: durationMs,
+              title: title,
+              hideBackground: hasImage,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -43,6 +59,7 @@ class _PreviewPainter extends CustomPainter {
     required this.positionMs,
     required this.durationMs,
     required this.title,
+    required this.hideBackground,
   });
 
   final LyricTemplate template;
@@ -50,20 +67,23 @@ class _PreviewPainter extends CustomPainter {
   final int positionMs;
   final int durationMs;
   final String title;
+  final bool hideBackground;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final bg = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          Color(template.backgroundColor),
-          Color.lerp(Color(template.backgroundColor), Color(template.accentColor), 0.18)!,
-        ],
-      ).createShader(rect);
-    canvas.drawRect(rect, bg);
+    if (!hideBackground) {
+      final bg = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(template.backgroundColor),
+            Color.lerp(Color(template.backgroundColor), Color(template.accentColor), 0.18)!,
+          ],
+        ).createShader(rect);
+      canvas.drawRect(rect, bg);
+    }
 
     final vignette = Paint()
       ..shader = RadialGradient(
@@ -190,6 +210,7 @@ class _PreviewPainter extends CustomPainter {
         oldDelegate.cue?.text != cue?.text ||
         oldDelegate.positionMs != positionMs ||
         oldDelegate.template.id != template.id ||
-        oldDelegate.title != title;
+        oldDelegate.title != title ||
+        oldDelegate.hideBackground != hideBackground;
   }
 }

@@ -18,6 +18,8 @@ class ExportRequest {
     required this.preset,
     required this.resolution,
     required this.fontsDir,
+    this.backgroundPath,
+    this.backgroundKind,
   });
 
   final MediaInfo media;
@@ -27,6 +29,8 @@ class ExportRequest {
   final ExportPreset preset;
   final ExportResolution resolution;
   final String fontsDir;
+  final String? backgroundPath;
+  final String? backgroundKind;
 }
 
 class ExportResult {
@@ -111,7 +115,21 @@ List<String> buildFfmpegArgs({
       : '';
 
   final args = <String>['-y'];
-  if (request.media.hasVideo) {
+  final background = request.backgroundPath;
+  if (background != null && background.isNotEmpty) {
+    if (request.backgroundKind == 'video') {
+      args.addAll(['-stream_loop', '-1', '-i', background]);
+    } else {
+      args.addAll(['-loop', '1', '-i', background]);
+    }
+    args.addAll(['-i', request.media.path]);
+    final filter =
+        '[0:v]scale=$width:$height:force_original_aspect_ratio=increase,crop=$width:$height,setsar=1,format=yuv420p$letterbox,$subtitle[v]';
+    args.addAll(['-filter_complex', filter, '-map', '[v]']);
+    if (request.media.hasAudio) {
+      args.addAll(['-map', '1:a:0']);
+    }
+  } else if (request.media.hasVideo) {
     args.addAll(['-i', request.media.path]);
     final filter =
         '[0:v]scale=$width:$height:force_original_aspect_ratio=increase,crop=$width:$height,setsar=1$letterbox,$subtitle[v]';

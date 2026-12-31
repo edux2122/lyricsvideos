@@ -5,6 +5,7 @@ import '../state/editor_controller.dart';
 import 'lyrics_panel.dart';
 import 'path_picker.dart';
 import 'preview_stage.dart';
+import 'settings_page.dart';
 import 'template_panel.dart';
 import 'timeline_bar.dart';
 
@@ -23,6 +24,17 @@ class EditorPage extends StatelessWidget {
           appBar: AppBar(
             title: Text(controller.project.title),
             actions: [
+              IconButton(
+                tooltip: 'Provider settings',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SettingsPage(controller: controller),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.settings_outlined),
+              ),
               IconButton(
                 tooltip: 'Save project',
                 onPressed: controller.busy ? null : () => _save(context),
@@ -68,6 +80,7 @@ class EditorPage extends StatelessWidget {
                                 positionMs: controller.positionMs,
                                 durationMs: controller.durationMs,
                                 title: controller.project.title,
+                                backgroundPath: controller.project.visual.backgroundPath,
                               ),
                             ),
                           ),

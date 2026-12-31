@@ -46,3 +46,9 @@ The home screen reports that no engine was found. **Identify lyrics** fails with
 Download models from the upstream projects (whisper.cpp / faster-whisper / OpenAI Whisper). Do not commit model weights to this repository.
 
 Synthetic speech and sung vocals can be misheard. The editor is there to correct the transcript.
+
+## Visual direction
+
+After lyrics exist, **Suggest visuals from lyrics** runs a local keyword analysis. It proposes mood, imagery, a stock search query, a template, and a lyric flow. You can change each of those. The suggestion can be wrong.
+
+Background search uses official provider APIs only. See [PROVIDERS.md](PROVIDERS.md).

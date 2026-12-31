@@ -1,6 +1,7 @@
 import 'export_preset.dart';
 import 'lyric_cue.dart';
 import 'media_info.dart';
+import 'visual_direction.dart';
 
 class LyricProject {
   LyricProject({
@@ -12,7 +13,9 @@ class LyricProject {
     this.exportPresetId = 'mp4_h264',
     this.resolutionId = '1080p',
     this.lyricsText = '',
-  }) : cues = cues ?? <LyricCue>[];
+    VisualDirection? visual,
+  })  : cues = cues ?? <LyricCue>[],
+        visual = visual ?? VisualDirection();
 
   final String id;
   String title;
@@ -22,6 +25,7 @@ class LyricProject {
   String exportPresetId;
   String resolutionId;
   String lyricsText;
+  VisualDirection visual;
 
   int get durationMs => media?.durationMs ?? 0;
 
@@ -37,6 +41,7 @@ class LyricProject {
         'exportPresetId': exportPresetId,
         'resolutionId': resolutionId,
         'lyricsText': lyricsText,
+        'visual': visual.toJson(),
       };
 
   factory LyricProject.fromJson(Map<String, Object?> json) {
@@ -57,6 +62,9 @@ class LyricProject {
       exportPresetId: json['exportPresetId'] as String? ?? 'mp4_h264',
       resolutionId: json['resolutionId'] as String? ?? '1080p',
       lyricsText: json['lyricsText'] as String? ?? '',
+      visual: json['visual'] is Map
+          ? VisualDirection.fromJson(Map<String, Object?>.from(json['visual'] as Map))
+          : VisualDirection(),
     );
   }
 }

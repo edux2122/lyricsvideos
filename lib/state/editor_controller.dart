@@ -6,16 +6,21 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
+import '../models/app_settings.dart';
 import '../models/lyric_cue.dart';
 import '../models/media_info.dart';
 import '../models/project.dart';
+import '../models/stock_asset.dart';
 import '../services/export_service.dart';
 import '../services/ffmpeg_locator.dart';
 import '../services/fonts_locator.dart';
 import '../services/lyric_timing.dart';
 import '../services/media_probe.dart';
 import '../services/project_io.dart';
+import '../services/settings_store.dart';
+import '../services/stock_search.dart';
 import '../services/transcription_service.dart';
+import '../services/visual_director.dart';
 import '../templates/template_spec.dart';
 
 class EditorController extends ChangeNotifier {
@@ -62,6 +67,10 @@ class EditorController extends ChangeNotifier {
   String? selectedCueId;
   int markIndex = 0;
   String? lastExportPath;
+  AppSettings settings = const AppSettings();
+  List<StockAsset> stockResults = const [];
+  StockProvider stockProvider = StockProvider.pexels;
+  StockMediaKind stockKind = StockMediaKind.image;
 
   LyricTemplate get template => templateById(project.templateId);
   LyricCue? get activeCue => cueAt(project.cues, positionMs);
@@ -75,6 +84,93 @@ class EditorController extends ChangeNotifier {
   Future<void> bootstrap() async {
     toolchain = await locateToolchain();
     transcription = await checkTranscription();
+    settings = await loadSettings();
+    notifyListeners();
+  }
+
+  Future<void> updateSettings(AppSettings next) async {
+    settings = next;
+    await saveSettings(next);
+    status = 'Saved provider settings';
+    notifyListeners();
+  }
+
+  void suggestVisualTreatment() {
+    final suggestion = suggestVisuals(project.lyricsText);
+    project.visual = directionFromSuggestion(suggestion)
+      ..backgroundPath = project.visual.backgroundPath
+      ..backgroundKind = project.visual.backgroundKind
+      ..backgroundCredit = project.visual.backgroundCredit;
+    project.templateId = suggestion.templateId;
+    applyLyricFlow(project.cues, suggestion.lyricFlow);
+    status = suggestion.note;
+    notifyListeners();
+  }
+
+  void setVisualMood(String mood) {
+    project.visual.mood = mood;
+    notifyListeners();
+  }
+
+  void setSearchQuery(String query) {
+    project.visual.searchQuery = query;
+    notifyListeners();
+  }
+
+  void setLyricFlow(String flow) {
+    project.visual.lyricFlow = flow;
+    applyLyricFlow(project.cues, flow);
+    status = 'Lyric flow set to $flow';
+    notifyListeners();
+  }
+
+  void setStockProvider(StockProvider provider) {
+    stockProvider = provider;
+    stockResults = const [];
+    notifyListeners();
+  }
+
+  void setStockKind(StockMediaKind kind) {
+    stockKind = kind;
+    stockResults = const [];
+    notifyListeners();
+  }
+
+  Future<void> searchStockMedia() async {
+    await _guard(() async {
+      status = 'Searching ${stockProvider.name}…';
+      notifyListeners();
+      stockResults = await searchStock(
+        provider: stockProvider,
+        query: project.visual.searchQuery,
+        settings: settings,
+        kind: stockKind,
+      );
+      status = stockResults.isEmpty
+          ? 'No ${stockProvider.name} results for that query'
+          : '${stockResults.length} ${stockProvider.name} results';
+    });
+  }
+
+  Future<void> useStockAsset(StockAsset asset) async {
+    await _guard(() async {
+      status = 'Downloading ${asset.provider.name} media…';
+      notifyListeners();
+      final dir = await Directory.systemTemp.createTemp('lyricsvideos_stock_');
+      final path = await downloadStockAsset(asset, directory: dir.path);
+      project.visual.backgroundPath = path;
+      project.visual.backgroundKind =
+          asset.kind == StockMediaKind.video ? 'video' : 'image';
+      project.visual.backgroundCredit = asset.credit;
+      status = 'Using ${asset.credit}';
+    });
+  }
+
+  void clearBackground() {
+    project.visual.backgroundPath = null;
+    project.visual.backgroundKind = null;
+    project.visual.backgroundCredit = null;
+    status = 'Background cleared';
     notifyListeners();
   }
 
@@ -296,6 +392,8 @@ class EditorController extends ChangeNotifier {
           preset: project.exportPreset,
           resolution: project.resolution,
           fontsDir: fontsDir,
+          backgroundPath: project.visual.backgroundPath,
+          backgroundKind: project.visual.backgroundKind,
         ),
         onProgress: (line) {
           if (line.contains('time=')) {

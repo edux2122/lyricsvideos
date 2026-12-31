@@ -1,0 +1,122 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lyricsvideos/models/app_settings.dart';
+import 'package:lyricsvideos/models/lyric_cue.dart';
+import 'package:lyricsvideos/models/stock_asset.dart';
+import 'package:lyricsvideos/services/stock_search.dart';
+import 'package:lyricsvideos/services/visual_director.dart';
+
+void main() {
+  test('lyric analysis suggests mood, query, template, and flow', () {
+    final suggestion = suggestVisuals('Neon lights on the city street at night');
+    expect(suggestion.mood, anyOf('city', 'night'));
+    expect(suggestion.searchQuery, isNotEmpty);
+    expect(suggestion.templateId, 'neon_night');
+    expect(suggestion.lyricFlow, isNotEmpty);
+  });
+
+  test('lyric flow can be changed by the user', () {
+    final cues = [
+      LyricCue(id: '1', text: 'one', startMs: 0, endMs: 1000),
+      LyricCue(id: '2', text: 'two', startMs: 1000, endMs: 2000),
+    ];
+    applyLyricFlow(cues, 'alternate');
+    expect(cues[0].placement, LyricPlacement.bottom);
+    expect(cues[1].placement, LyricPlacement.top);
+    applyLyricFlow(cues, 'center');
+    expect(cues.every((cue) => cue.placement == LyricPlacement.center), isTrue);
+  });
+
+  test('empty provider keys fail before any network call', () async {
+    const settings = AppSettings();
+    expect(
+      () => searchStock(
+        provider: StockProvider.pexels,
+        query: 'night city',
+        settings: settings,
+      ),
+      throwsA(
+        isA<StockSearchException>().having(
+          (error) => error.message,
+          'message',
+          contains('Pexels needs a free API key'),
+        ),
+      ),
+    );
+    expect(
+      () => searchStock(
+        provider: StockProvider.pixabay,
+        query: 'night city',
+        settings: settings,
+      ),
+      throwsA(
+        isA<StockSearchException>().having(
+          (error) => error.message,
+          'message',
+          contains('Pixabay needs a free API key'),
+        ),
+      ),
+    );
+    expect(
+      () => searchStock(
+        provider: StockProvider.google,
+        query: 'night city',
+        settings: settings,
+      ),
+      throwsA(
+        isA<StockSearchException>().having(
+          (error) => error.message,
+          'message',
+          contains('Google search needs'),
+        ),
+      ),
+    );
+  });
+
+  test('official provider JSON maps to stock assets', () {
+    final pexels = parsePexels({
+      'photos': [
+        {
+          'id': 11,
+          'url': 'https://www.pexels.com/photo/11',
+          'photographer': 'Ada',
+          'width': 1200,
+          'height': 800,
+          'src': {'medium': 'https://images.example/m.jpg', 'large': 'https://images.example/l.jpg'},
+        },
+      ],
+    }, StockMediaKind.image);
+    expect(pexels.single.credit, contains('Ada'));
+    expect(pexels.single.downloadUrl, 'https://images.example/l.jpg');
+
+    final pixabay = parsePixabay({
+      'hits': [
+        {
+          'id': 22,
+          'pageURL': 'https://pixabay.com/photos/22',
+          'user': 'Bea',
+          'webformatURL': 'https://cdn.example/w.jpg',
+          'largeImageURL': 'https://cdn.example/l.jpg',
+        },
+      ],
+    }, StockMediaKind.image);
+    expect(pixabay.single.credit, contains('Bea'));
+
+    final google = parseGoogle({
+      'items': [
+        {
+          'link': 'https://images.example/g.jpg',
+          'displayLink': 'example.com',
+          'cacheId': 'abc',
+          'image': {
+            'thumbnailLink': 'https://images.example/t.jpg',
+            'contextLink': 'https://example.com/page',
+            'width': 640,
+            'height': 480,
+          },
+        },
+      ],
+    });
+    expect(google.single.provider, StockProvider.google);
+    expect(google.single.credit, contains('example.com'));
+  });
+}

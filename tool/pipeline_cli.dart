@@ -15,7 +15,7 @@ Future<void> main(List<String> args) async {
       'Usage:\n'
       '  dart run tool/pipeline_cli.dart probe <media>\n'
       '  dart run tool/pipeline_cli.dart transcribe <media>\n'
-      '  dart run tool/pipeline_cli.dart export --media <file> --lyrics <txt> --out <file> [--template concert_gold] [--preset mp4_h264]\n'
+      '  dart run tool/pipeline_cli.dart export --media <file> --lyrics <txt> --out <file> [--template concert_gold] [--preset mp4_h264] [--background image-or-video]\n'
       '  dart run tool/pipeline_cli.dart export --media <file> --transcript <json> --out <file>',
     );
     exitCode = 64;
@@ -61,6 +61,7 @@ Future<void> _export(List<String> args) async {
   String? out;
   var templateId = 'concert_gold';
   var presetId = 'mp4_h264';
+  String? background;
   for (var i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--media':
@@ -75,6 +76,8 @@ Future<void> _export(List<String> args) async {
         templateId = args[++i];
       case '--preset':
         presetId = args[++i];
+      case '--background':
+        background = args[++i];
     }
   }
   if (media == null || out == null || (lyrics == null && transcript == null)) {
@@ -99,6 +102,12 @@ Future<void> _export(List<String> args) async {
       preset: ExportPreset.byId(presetId),
       resolution: ExportResolution.hd720,
       fontsDir: fontsDir,
+      backgroundPath: background,
+      backgroundKind: background == null
+          ? null
+          : background.toLowerCase().endsWith('.mp4')
+              ? 'video'
+              : 'image',
     ),
     onProgress: stderr.writeln,
   );

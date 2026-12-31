@@ -1,7 +1,7 @@
 name: lyricsvideos
 description: Open-source lyrics video maker for Android, iOS, macOS, and Windows.
 publish_to: "none"
-version: 0.1.0+1
+version: 0.1.2+1
 
 environment:
   sdk: ^3.14.4
@@ -17,6 +17,7 @@ dependencies:
   uuid: ^4.7.0
   crypto: ^3.0.8
   audioplayers: ^6.8.1
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:

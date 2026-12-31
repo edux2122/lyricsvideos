@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../state/editor_controller.dart';
 import 'editor_page.dart';
 import 'path_picker.dart';
+import 'settings_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key, required this.controller});
@@ -61,6 +62,16 @@ class HomePage extends StatelessWidget {
                         TextButton(
                           onPressed: controller.busy ? null : () => _importPath(context),
                           child: const Text('Import from path'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => SettingsPage(controller: controller),
+                              ),
+                            );
+                          },
+                          child: const Text('Provider settings'),
                         ),
                       ],
                     ),
